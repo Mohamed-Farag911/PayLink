@@ -1,4 +1,4 @@
-# PayLink — Phase 1 (Member 4 DevOps Foundation)
+# PayLink — Phase 1 (DevOps Foundation)
 
 Stack: **Python 3.12 + FastAPI + PostgreSQL 16**
 
