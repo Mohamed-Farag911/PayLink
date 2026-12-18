@@ -5,7 +5,6 @@ from app.integrations.topupnet import TopUpNetAdapter
 
 class BillerAdapterFactory:
     """Factory/registry keeps protocol-specific clients out of payment processing."""
-
     _registry = {
         "electroco_v2": ElectroCoV2Adapter,
         "aquaco_soap": AquaCoAdapter,

@@ -1,29 +1,37 @@
 @startuml
-title PayLink - Confirmed Failure and Hold Release
-skinparam shadowing false
-autonumber
+ title PayLink - Refund a Failed Payment Sequence
+ autonumber
+ skinparam shadowing false
+ skinparam sequenceMessageAlign center
+ skinparam defaultFontName Arial
+ participant "Biller System" as Biller
+ participant "Biller Adapter" as Adapter
+ participant "Payment Service" as Pay
+ participant "Payment State Machine" as State
+ participant "Wallet Service" as Wallet
+ database Ledger
+ participant "Audit Log" as Audit
+ participant "Notification Service" as Notify
+ actor Customer
 
-participant "Biller" as Biller
-participant "Adapter" as Adapter
-participant "Payment Service" as Pay
-participant "Wallet / Ledger" as Wallet
-participant "Audit Log" as Audit
-queue "Outbox -> RabbitMQ" as Bus
-participant "Notification Worker" as Notify
-actor Customer
+ Biller --> Adapter: definitive refusal / failed result
+ Adapter -> Pay: normalized failure(paymentReference, reason)
+ Pay -> State: transition SentToBiller -> Failed
+ State --> Pay: transition accepted
+ Pay -> Wallet: release held amount
+ Wallet -> Ledger: append HOLD_RELEASE\n(available +, held -)
+ Ledger --> Wallet: entry committed
+ Wallet --> Pay: release confirmed
+ Pay -> State: transition Failed -> Refunded
+ State --> Pay: transition accepted
+ Pay -> Audit: record failure, release, actor/system, reason, timestamp
+ Pay -> Notify: enqueue SMS and push with clear failure reason
+ Notify --> Customer: failure notice / funds released
+ Pay --> Customer: payment status Refunded
 
-Biller -> Adapter : definitive refusal (e.g. ACQ-402)
-Adapter -> Pay : normalised result FAILED + reason
-Pay -> Pay : SentToBiller -> Failed
-Pay -> Wallet : append RELEASE ledger entry\n(available + total, held - total)
-Pay -> Pay : Failed -> Refunded
-Pay -> Audit : write audit (reason, actor = system, UTC time)
-Pay -> Bus : enqueue failure notification
-Bus -> Notify : payment.status.changed
-Notify -> Customer : SMS + push with clear reason
-note over Pay, Wallet
-  A timeout is NOT a failure: the payment becomes Unknown and
-  the funds remain held until a retry, callback or reconciliation
-  gives a definitive answer.
-end note
+ note over Pay,Wallet
+   This path is for a definitive failure only.
+   A timeout produces Unknown; held funds remain reserved
+   until a later callback, retry, or reconciliation proves failure.
+ end note
 @enduml
