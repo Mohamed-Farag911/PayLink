@@ -328,7 +328,11 @@ def _create_payment_locked(
             locked_payment.external_reference = result.external_reference
             locked_payment.last_error = "Awaiting asynchronous TopUpNet callback"
         else:
-            _finish_unknown(db, locked_payment, result.message if result else "Biller returned an unknown result")
+            _finish_unknown(
+                db,
+                locked_payment,
+                result.message if result else "Biller returned an unknown result",
+            )
     db.commit()
     db.refresh(locked_payment)
     return locked_payment, False
@@ -353,33 +357,63 @@ def handle_topupnet_callback(db: Session, payload: dict) -> tuple[bool, Payment 
     callback_id = str(payload.get("callback_id", ""))
     payment_reference = str(payload.get("payment_ref", ""))
     outcome = str(payload.get("status", "")).upper()
-    if not callback_id or not payment_reference or outcome not in {"SUCCESS", "FAILED"}:
+    if (
+        not callback_id
+        or not payment_reference
+        or outcome not in {"SUCCESS", "FAILED"}
+    ):
         raise ValueError("Callback payload is invalid")
-    payment = db.scalar(select(Payment).where(Payment.payment_reference == payment_reference).with_for_update())
+    payment = db.scalar(
+        select(Payment)
+        .where(Payment.payment_reference == payment_reference)
+        .with_for_update()
+    )
     if not payment:
         raise ValueError("Payment reference not found")
     # Re-check the callback after locking the payment: concurrent deliveries of
     # the same callback serialize here, and only the first one can apply it.
     if db.get(ProcessedCallback, callback_id):
-        write_audit(db, action="DUPLICATE_CALLBACK_IGNORED", entity_type="Payment", entity_id=payment.id, actor_role="BILLER", reason=f"Duplicate callback {callback_id}")
+        write_audit(
+            db,
+            action="DUPLICATE_CALLBACK_IGNORED",
+            entity_type="Payment",
+            entity_id=payment.id,
+            actor_role="BILLER",
+            reason=f"Duplicate callback {callback_id}",
+        )
         db.commit()
         return False, payment
-    db.add(ProcessedCallback(callback_id=callback_id, payment_id=payment.id, outcome=outcome))
-    if payment.status not in {PaymentStatus.SENT_TO_BILLER.value, PaymentStatus.UNKNOWN.value}:
+    db.add(
+        ProcessedCallback(
+            callback_id=callback_id,
+            payment_id=payment.id,
+            outcome=outcome,
+        )
+    )
+    if payment.status not in {
+        PaymentStatus.SENT_TO_BILLER.value,
+        PaymentStatus.UNKNOWN.value,
+    }:
         db.commit()
         return False, payment
     if outcome == "SUCCESS":
         payment.external_reference = payload.get("provider_reference")
         _finish_success(db, payment)
     else:
-        _finish_failure(db, payment, payload.get("reason") or "TopUpNet callback reported failure")
+        _finish_failure(
+            db,
+            payment,
+            payload.get("reason") or "TopUpNet callback reported failure",
+        )
     payment.next_retry_at = None
     db.commit()
     db.refresh(payment)
     return True, payment
 
 
-def top_up_wallet(db: Session, account_id: str, amount: Decimal, method: str) -> LedgerEntry:
+def top_up_wallet(
+    db: Session, account_id: str, amount: Decimal, method: str
+) -> LedgerEntry:
     amount = money(amount)
     if amount <= 0:
         raise ValueError("Top-up amount must be positive")
@@ -390,9 +424,15 @@ def top_up_wallet(db: Session, account_id: str, amount: Decimal, method: str) ->
     now = datetime.now(timezone.utc)
     if blocked_until is not None and blocked_until.tzinfo is None:
         blocked_until = blocked_until.replace(tzinfo=timezone.utc)
-    if account.status == AccountStatus.BLOCKED.value and (account.manual_block or blocked_until is None or blocked_until > now):
+    if account.status == AccountStatus.BLOCKED.value and (
+        account.manual_block or blocked_until is None or blocked_until > now
+    ):
         raise AccountBlockedError("Blocked accounts cannot top up")
-    wallet = db.scalar(select(Wallet).where(Wallet.account_id == account_id).with_for_update())
+    wallet = db.scalar(
+        select(Wallet)
+        .where(Wallet.account_id == account_id)
+        .with_for_update()
+    )
     entry = append_ledger(
         db,
         wallet,

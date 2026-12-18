@@ -21,8 +21,14 @@ def retry_due_unknown_payments(db: Session, now: datetime | None = None) -> int:
     ).all()
     processed = 0
     for payment_id in due_ids:
-        payment = db.scalar(select(Payment).where(Payment.id == payment_id).with_for_update())
-        if not payment or payment.status != PaymentStatus.UNKNOWN.value or not payment.next_retry_at:
+        payment = db.scalar(
+            select(Payment).where(Payment.id == payment_id).with_for_update()
+        )
+        if (
+            not payment
+            or payment.status != PaymentStatus.UNKNOWN.value
+            or not payment.next_retry_at
+        ):
             continue
         retry_at = payment.next_retry_at
         if retry_at.tzinfo is None:
@@ -37,7 +43,7 @@ def retry_due_unknown_payments(db: Session, now: datetime | None = None) -> int:
         adapter = BillerAdapterFactory.create(biller.adapter_key)
         try:
             result = adapter.lookup(payment.payment_reference)
-        except Exception as exc:  # retry worker must isolate one provider failure from the batch
+        except Exception as exc:  # isolate provider failures from the batch
             result = None
             payment.last_error = f"Retry transport error: {type(exc).__name__}"
         payment.retry_count += 1
@@ -47,13 +53,21 @@ def retry_due_unknown_payments(db: Session, now: datetime | None = None) -> int:
             _finish_success(db, payment)
             payment.next_retry_at = None
         elif result and result.outcome == BillerResult.FAILED:
-            _finish_failure(db, payment, result.message or "Biller confirmed failure during retry")
+            _finish_failure(
+                db,
+                payment,
+                result.message or "Biller confirmed failure during retry",
+            )
             payment.next_retry_at = None
         elif payment.retry_count < len(RETRY_MINUTES):
-            payment.next_retry_at = now + timedelta(minutes=RETRY_MINUTES[payment.retry_count])
+            payment.next_retry_at = now + timedelta(
+                minutes=RETRY_MINUTES[payment.retry_count]
+            )
         else:
-            # Three retries completed. Keep the hold and wait for settlement reconciliation.
+            # Keep the hold and wait for settlement reconciliation.
             payment.next_retry_at = None
-            payment.last_error = payment.last_error or "Three status retries exhausted; waiting for settlement file"
+            payment.last_error = payment.last_error or (
+                "Three status retries exhausted; waiting for settlement file"
+            )
     db.commit()
     return processed
