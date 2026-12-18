@@ -1,6 +1,5 @@
 from app.domain.enums import PaymentStatus
 
-
 ALLOWED_TRANSITIONS: dict[PaymentStatus, set[PaymentStatus]] = {
     PaymentStatus.INITIATED: {PaymentStatus.FUNDS_HELD, PaymentStatus.REJECTED},
     PaymentStatus.FUNDS_HELD: {PaymentStatus.SENT_TO_BILLER},
@@ -19,9 +18,13 @@ ALLOWED_TRANSITIONS: dict[PaymentStatus, set[PaymentStatus]] = {
 
 class PaymentStateMachine:
     @staticmethod
-    def transition(current: str | PaymentStatus, target: str | PaymentStatus) -> PaymentStatus:
+    def transition(
+        current: str | PaymentStatus, target: str | PaymentStatus
+    ) -> PaymentStatus:
         source = PaymentStatus(current)
         destination = PaymentStatus(target)
         if destination not in ALLOWED_TRANSITIONS[source]:
-            raise ValueError(f"Illegal payment transition: {source.value} -> {destination.value}")
+            raise ValueError(
+                f"Illegal payment transition: {source.value} -> {destination.value}"
+            )
         return destination
