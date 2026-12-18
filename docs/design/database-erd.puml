@@ -1,277 +1,296 @@
 @startuml
- title PayLink - Database ER Diagram (Proposed Phase 1 Schema)
- hide circle
- skinparam linetype ortho
- skinparam shadowing false
- skinparam defaultFontName Arial
- entity customers {
-  *id : UUID <<PK>>
-  --
-  full_name : VARCHAR
-  phone_number : VARCHAR <<UQ>>
-  email : VARCHAR <<UQ>>
-  verification_level : ENUM
-  status : ENUM
-  blocked_until : TIMESTAMP NULL
- }
- entity agents {
-  *id : UUID <<PK>>
-  --
-  code : VARCHAR <<UQ>>
-  business_name : VARCHAR
-  status : ENUM
- }
- entity staff_users {
-  *id : UUID <<PK>>
-  --
-  name : VARCHAR
-  email : VARCHAR <<UQ>>
-  role : ENUM
-  active : BOOLEAN
- }
- entity platform_accounts {
-  *id : UUID <<PK>>
-  --
-  account_type : VARCHAR
-  name : VARCHAR
- }
- entity wallets {
-  *id : UUID <<PK>>
-  --
-  customer_id : UUID <<FK, NULL>>
-  agent_id : UUID <<FK, NULL>>
-  platform_account_id : UUID <<FK, NULL>>
-  currency : CHAR(3)
-  created_at : TIMESTAMP
- }
- entity ledger_entries {
-  *id : UUID <<PK>>
-  --
-  wallet_id : UUID <<FK>>
-  entry_type : ENUM
-  available_delta : DECIMAL(14,2)
-  held_delta : DECIMAL(14,2)
-  reference_type : VARCHAR
-  reference_id : UUID
-  created_at : TIMESTAMP
- }
- entity wallet_topups {
-  *id : UUID <<PK>>
-  --
-  wallet_id : UUID <<FK>>
-  agent_id : UUID <<FK, NULL>>
-  method : ENUM
-  amount : DECIMAL(14,2)
-  reference : VARCHAR <<UQ>>
-  status : VARCHAR
- }
- entity billers {
-  *id : UUID <<PK>>
-  --
-  code : VARCHAR <<UQ>>
-  name : VARCHAR
-  protocol : VARCHAR
-  adapter_key : VARCHAR
-  active : BOOLEAN
- }
- entity biller_services {
-  *id : UUID <<PK>>
-  --
-  biller_id : UUID <<FK>>
-  name : VARCHAR
-  category : VARCHAR
-  min_amount : DECIMAL(14,2)
-  max_amount : DECIMAL(14,2)
-  required_fields_json : JSONB
-  active : BOOLEAN
- }
- entity fee_rules {
-  *id : UUID <<PK>>
-  --
-  biller_service_id : UUID <<FK>>
-  fee_type : ENUM
-  fixed_amount : DECIMAL(14,2) NULL
-  percentage_rate : DECIMAL(8,4) NULL
-  min_fee : DECIMAL(14,2) NULL
-  tier_threshold : DECIMAL(14,2) NULL
-  tier_fee_below : DECIMAL(14,2) NULL
-  tier_fee_above : DECIMAL(14,2) NULL
-  effective_from : TIMESTAMP
-  effective_to : TIMESTAMP NULL
- }
- entity promotions {
-  *id : UUID <<PK>>
-  --
-  biller_service_id : UUID <<FK>>
-  name : VARCHAR
-  fee_waived : BOOLEAN
-  start_date : TIMESTAMP
-  end_date : TIMESTAMP
-  active : BOOLEAN
- }
- entity billing_inquiries {
-  *id : UUID <<PK>>
-  --
-  biller_service_id : UUID <<FK>>
-  customer_id : UUID <<FK, NULL>>
-  agent_id : UUID <<FK, NULL>>
-  account_reference : VARCHAR
-  status : ENUM
-  bill_amount : DECIMAL(14,2)
-  service_fee : DECIMAL(14,2)
-  total_amount : DECIMAL(14,2)
-  expires_at : TIMESTAMP
- }
- entity payments {
-  *id : UUID <<PK>>
-  --
-  payer_wallet_id : UUID <<FK>>
-  biller_service_id : UUID <<FK>>
-  inquiry_id : UUID <<FK>>
-  agent_id : UUID <<FK, NULL>>
-  beneficiary_customer_id : UUID <<FK, NULL>>
-  payment_reference : VARCHAR <<UQ>>
-  idempotency_key : VARCHAR
-  request_hash : VARCHAR
-  status : ENUM
-  bill_amount : DECIMAL(14,2)
-  service_fee : DECIMAL(14,2)
-  total_amount : DECIMAL(14,2)
-  agent_commission : DECIMAL(14,2)
-  retry_count : INTEGER
-  created_at : TIMESTAMP
-  updated_at : TIMESTAMP
- }
- entity payment_status_history {
-  *id : UUID <<PK>>
-  --
-  payment_id : UUID <<FK>>
-  from_status : ENUM NULL
-  to_status : ENUM
-  event : VARCHAR
-  occurred_at : TIMESTAMP
- }
- entity biller_callbacks {
-  *id : UUID <<PK>>
-  --
-  biller_id : UUID <<FK>>
-  payment_id : UUID <<FK>>
-  external_callback_id : VARCHAR <<UQ>>
-  result : VARCHAR
-  received_at : TIMESTAMP
-  processed_at : TIMESTAMP NULL
- }
- entity refund_requests {
-  *id : UUID <<PK>>
-  --
-  payment_id : UUID <<FK>>
-  customer_id : UUID <<FK>>
-  reviewed_by_staff_id : UUID <<FK, NULL>>
-  amount : DECIMAL(14,2)
-  reason : TEXT
-  status : ENUM
-  requested_at : TIMESTAMP
-  reviewed_at : TIMESTAMP NULL
- }
- entity notifications {
-  *id : UUID <<PK>>
-  --
-  payment_id : UUID <<FK>>
-  channel : ENUM
-  recipient : VARCHAR
-  message : TEXT
-  status : ENUM
-  retry_count : INTEGER
-  next_attempt_at : TIMESTAMP NULL
- }
- entity reconciliation_reports {
-  *id : UUID <<PK>>
-  --
-  biller_id : UUID <<FK>>
-  settlement_date : DATE
-  total_matched : INTEGER
-  total_discrepancies : INTEGER
-  created_at : TIMESTAMP
- }
- entity reconciliation_items {
-  *id : UUID <<PK>>
-  --
-  report_id : UUID <<FK>>
-  payment_id : UUID <<FK, NULL>>
-  external_reference : VARCHAR
-  local_status : VARCHAR
-  external_status : VARCHAR
-  expected_amount : DECIMAL(14,2) NULL
-  settled_amount : DECIMAL(14,2) NULL
-  discrepancy_type : VARCHAR
- }
- entity audit_logs {
-  *id : UUID <<PK>>
-  --
-  actor_id : UUID
-  actor_type : VARCHAR
-  actor_role : VARCHAR
-  action : VARCHAR
-  entity_type : VARCHAR
-  entity_id : UUID
-  reason : TEXT
-  timestamp_utc : TIMESTAMP
- }
+title PayLink - Database ERD (generated from app/models.py)
+skinparam shadowing false
+hide circle
+skinparam linetype ortho
 
- customers ||--|| wallets : owns
- agents ||--|| wallets : owns
- platform_accounts ||--|| wallets : owns
- wallets ||--o{ ledger_entries : records
- wallets ||--o{ wallet_topups : receives
- agents |o--o{ wallet_topups : handles
- billers ||--|{ biller_services : offers
- biller_services ||--o{ fee_rules : priced_by
- biller_services ||--o{ promotions : has
- biller_services ||--o{ billing_inquiries : queried_for
- customers |o--o{ billing_inquiries : requests
- agents |o--o{ billing_inquiries : initiates
- wallets ||--o{ payments : payer_wallet
- biller_services ||--o{ payments : service
- billing_inquiries |o--o| payments : converts_to
- agents |o--o{ payments : processes
- customers |o--o{ payments : beneficiary
- payments ||--|{ payment_status_history : status_history
- billers ||--o{ biller_callbacks : sends
- payments ||--o{ biller_callbacks : receives
- payments ||--o{ notifications : triggers
- payments ||--o{ refund_requests : may_have
- customers ||--o{ refund_requests : requests
- staff_users |o--o{ refund_requests : reviews
- billers ||--o{ reconciliation_reports : reconciled_in
- reconciliation_reports ||--o{ reconciliation_items : contains
- payments |o--o{ reconciliation_items : matched_to
+entity "accounts" as accounts {
+  *id : VARCHAR(36)  <<PK>>
+  --
+  *account_type : VARCHAR(16)
+  *full_name : VARCHAR(160)
+  *phone_number : VARCHAR(32)
+  email : VARCHAR(255)
+  *verification_level : VARCHAR(16)
+  *status : VARCHAR(16)
+  *manual_block : BOOLEAN
+  blocked_until : DATETIME
+  *created_at : DATETIME
+}
+entity "billers" as billers {
+  *id : VARCHAR(36)  <<PK>>
+  --
+  *code : VARCHAR(32)
+  *name : VARCHAR(120)
+  *protocol : VARCHAR(32)
+  *adapter_key : VARCHAR(64)
+  *active : BOOLEAN
+  *created_at : DATETIME
+}
+entity "outbox_events" as outbox_events {
+  *id : VARCHAR(36)  <<PK>>
+  --
+  *event_type : VARCHAR(80)
+  *payload : JSON
+  published_at : DATETIME
+  *attempts : INTEGER
+  last_error : TEXT
+  *created_at : DATETIME
+}
+entity "processed_events" as processed_events {
+  *event_id : VARCHAR(36)  <<PK>>
+  --
+  *consumer_name : VARCHAR(40)
+  *processed_at : DATETIME
+}
+entity "audit_logs" as audit_logs {
+  *id : VARCHAR(36)  <<PK>>
+  --
+  actor_id : VARCHAR(36) <<FK>>
+  *actor_role : VARCHAR(20)
+  *action : VARCHAR(100)
+  *entity_type : VARCHAR(60)
+  *entity_id : VARCHAR(36)
+  reason : VARCHAR(255)
+  *created_at : DATETIME
+}
+entity "biller_services" as biller_services {
+  *id : VARCHAR(36)  <<PK>>
+  --
+  *biller_id : VARCHAR(36) <<FK>>
+  *code : VARCHAR(40)
+  *name : VARCHAR(120)
+  *category : VARCHAR(40)
+  *required_fields : JSON
+  *min_amount : NUMERIC(14, 2)
+  *max_amount : NUMERIC(14, 2)
+  *active : BOOLEAN
+}
+entity "promotions" as promotions {
+  *id : VARCHAR(36)  <<PK>>
+  --
+  *biller_id : VARCHAR(36) <<FK>>
+  *name : VARCHAR(120)
+  *starts_at : DATETIME
+  *ends_at : DATETIME
+  *active : BOOLEAN
+}
+entity "settlement_batches" as settlement_batches {
+  *id : VARCHAR(36)  <<PK>>
+  --
+  *biller_code : VARCHAR(32)
+  *filename : VARCHAR(255)
+  uploaded_by : VARCHAR(36) <<FK>>
+  *status : VARCHAR(24)
+  *created_at : DATETIME
+}
+entity "system_settings" as system_settings {
+  *key : VARCHAR(64)  <<PK>>
+  --
+  *value : VARCHAR(128)
+  *description : VARCHAR(255)
+  updated_by : VARCHAR(36) <<FK>>
+  *updated_at : DATETIME
+}
+entity "wallets" as wallets {
+  *id : VARCHAR(36)  <<PK>>
+  --
+  *account_id : VARCHAR(36) <<FK>>
+  *currency : VARCHAR(3)
+  *created_at : DATETIME
+}
+entity "billing_inquiries" as billing_inquiries {
+  *id : VARCHAR(36)  <<PK>>
+  --
+  *account_id : VARCHAR(36) <<FK>>
+  *service_id : VARCHAR(36) <<FK>>
+  *biller_code : VARCHAR(32)
+  *customer_reference : VARCHAR(128)
+  *bill_amount : NUMERIC(14, 2)
+  *service_fee : NUMERIC(14, 2)
+  *total_amount : NUMERIC(14, 2)
+  *status : VARCHAR(16)
+  *expires_at : DATETIME
+  *created_at : DATETIME
+}
+entity "fee_rules" as fee_rules {
+  *id : VARCHAR(36)  <<PK>>
+  --
+  *service_id : VARCHAR(36) <<FK>>
+  *fee_type : VARCHAR(16)
+  *fixed_amount : NUMERIC(14, 2)
+  *percentage : NUMERIC(8, 4)
+  *minimum_fee : NUMERIC(14, 2)
+  *threshold : NUMERIC(14, 2)
+  *low_tier_fee : NUMERIC(14, 2)
+  *high_tier_fee : NUMERIC(14, 2)
+  *updated_at : DATETIME
+}
+entity "reconciliation_reports" as reconciliation_reports {
+  *id : VARCHAR(36)  <<PK>>
+  --
+  *batch_id : VARCHAR(36) <<FK>>
+  *total_records : INTEGER
+  *matched_records : INTEGER
+  *discrepancy_count : INTEGER
+  *status : VARCHAR(24)
+  *created_at : DATETIME
+}
+entity "settlement_records" as settlement_records {
+  *id : VARCHAR(36)  <<PK>>
+  --
+  *batch_id : VARCHAR(36) <<FK>>
+  *payment_reference : VARCHAR(48)
+  external_reference : VARCHAR(128)
+  *amount : NUMERIC(14, 2)
+  *biller_status : VARCHAR(24)
+}
+entity "payments" as payments {
+  *id : VARCHAR(36)  <<PK>>
+  --
+  *payment_reference : VARCHAR(48)
+  *inquiry_id : VARCHAR(36) <<FK>>
+  *payer_account_id : VARCHAR(36) <<FK>>
+  beneficiary_account_id : VARCHAR(36) <<FK>>
+  *service_id : VARCHAR(36) <<FK>>
+  *biller_code : VARCHAR(32)
+  *customer_reference : VARCHAR(128)
+  *bill_amount : NUMERIC(14, 2)
+  *service_fee : NUMERIC(14, 2)
+  *total_amount : NUMERIC(14, 2)
+  *status : VARCHAR(24)
+  *retry_count : INTEGER
+  next_retry_at : DATETIME
+  last_error : TEXT
+  external_reference : VARCHAR(128)
+  *agent_commission : NUMERIC(14, 2)
+  *created_at : DATETIME
+  *updated_at : DATETIME
+}
+entity "commissions" as commissions {
+  *id : VARCHAR(36)  <<PK>>
+  --
+  *payment_id : VARCHAR(36) <<FK>>
+  *agent_account_id : VARCHAR(36) <<FK>>
+  *amount : NUMERIC(14, 2)
+  *created_at : DATETIME
+}
+entity "idempotency_records" as idempotency_records {
+  *id : VARCHAR(36)  <<PK>>
+  --
+  *payer_account_id : VARCHAR(36) <<FK>>
+  *idempotency_key : VARCHAR(128)
+  *request_hash : VARCHAR(64)
+  *payment_id : VARCHAR(36) <<FK>>
+  *created_at : DATETIME
+}
+entity "ledger_entries" as ledger_entries {
+  *id : VARCHAR(36)  <<PK>>
+  --
+  *wallet_id : VARCHAR(36) <<FK>>
+  payment_id : VARCHAR(36) <<FK>>
+  *entry_type : VARCHAR(32)
+  *amount : NUMERIC(14, 2)
+  *available_delta : NUMERIC(14, 2)
+  *held_delta : NUMERIC(14, 2)
+  *reference : VARCHAR(128)
+  *description : VARCHAR(255)
+  *created_at : DATETIME
+}
+entity "notifications" as notifications {
+  *id : VARCHAR(36)  <<PK>>
+  --
+  *account_id : VARCHAR(36) <<FK>>
+  payment_id : VARCHAR(36) <<FK>>
+  *channel : VARCHAR(12)
+  *message : TEXT
+  *status : VARCHAR(16)
+  *attempts : INTEGER
+  provider_reference : VARCHAR(128)
+  last_error : TEXT
+  *created_at : DATETIME
+  sent_at : DATETIME
+}
+entity "payment_status_history" as payment_status_history {
+  *id : VARCHAR(36)  <<PK>>
+  --
+  *payment_id : VARCHAR(36) <<FK>>
+  from_status : VARCHAR(24)
+  *to_status : VARCHAR(24)
+  reason : VARCHAR(255)
+  *created_at : DATETIME
+}
+entity "processed_callbacks" as processed_callbacks {
+  *callback_id : VARCHAR(128)  <<PK>>
+  --
+  *payment_id : VARCHAR(36) <<FK>>
+  *outcome : VARCHAR(24)
+  *received_at : DATETIME
+}
+entity "reconciliation_items" as reconciliation_items {
+  *id : VARCHAR(36)  <<PK>>
+  --
+  *report_id : VARCHAR(36) <<FK>>
+  payment_id : VARCHAR(36) <<FK>>
+  *payment_reference : VARCHAR(48)
+  local_status : VARCHAR(24)
+  *biller_status : VARCHAR(24)
+  local_amount : NUMERIC(14, 2)
+  *biller_amount : NUMERIC(14, 2)
+  *discrepancy_type : VARCHAR(40)
+  *review_status : VARCHAR(20)
+  *created_at : DATETIME
+}
+entity "refund_requests" as refund_requests {
+  *id : VARCHAR(36)  <<PK>>
+  --
+  *payment_id : VARCHAR(36) <<FK>>
+  *requested_by : VARCHAR(36) <<FK>>
+  approved_by : VARCHAR(36) <<FK>>
+  *reason : VARCHAR(255)
+  *status : VARCHAR(16)
+  *created_at : DATETIME
+  decided_at : DATETIME
+}
+entity "revenue_entries" as revenue_entries {
+  *id : VARCHAR(36)  <<PK>>
+  --
+  *payment_id : VARCHAR(36) <<FK>>
+  *gross_fee : NUMERIC(14, 2)
+  *agent_commission : NUMERIC(14, 2)
+  *net_revenue : NUMERIC(14, 2)
+  *created_at : DATETIME
+}
 
- note right of biller_callbacks
-  Deduplicate callbacks by (biller_id, external_callback_id).
- end note
- note right of payments
-  Enforce UNIQUE(payer_wallet_id, idempotency_key);
-  request_hash detects altered-payload key reuse.
-  inquiry_id is required for a bill payment.
- end note
- note right of wallets
-  CHECK exactly one owner FK is populated:
-  customer_id OR agent_id OR platform_account_id.
-  No writable balance columns are stored.
- end note
- note bottom of ledger_entries
-  Balance projections:
-  available = SUM(available_delta)
-  held = SUM(held_delta)
-  Use exact DECIMAL and append-only entries.
- end note
- note bottom of payments
-  UNIQUE(payer_wallet_id, idempotency_key)
-  Store request_hash to detect key reuse with changed payload.
- end note
- note right of audit_logs
-  Audit actor identity may be a customer, agent,
-  staff user, or system process; persist actor type
-  as well as actor_id in the implementation.
- end note
+accounts |o--o{ audit_logs : actor_id
+billers ||--o{ biller_services : biller_id
+billers ||--o{ promotions : biller_id
+accounts |o--o{ settlement_batches : uploaded_by
+accounts |o--o{ system_settings : updated_by
+accounts ||--o{ wallets : account_id
+accounts ||--o{ billing_inquiries : account_id
+biller_services ||--o{ billing_inquiries : service_id
+biller_services ||--o{ fee_rules : service_id
+settlement_batches ||--o{ reconciliation_reports : batch_id
+settlement_batches ||--o{ settlement_records : batch_id
+billing_inquiries ||--o{ payments : inquiry_id
+accounts ||--o{ payments : payer_account_id
+accounts |o--o{ payments : beneficiary_account_id
+biller_services ||--o{ payments : service_id
+payments ||--o{ commissions : payment_id
+accounts ||--o{ commissions : agent_account_id
+accounts ||--o{ idempotency_records : payer_account_id
+payments ||--o{ idempotency_records : payment_id
+wallets ||--o{ ledger_entries : wallet_id
+payments |o--o{ ledger_entries : payment_id
+accounts ||--o{ notifications : account_id
+payments |o--o{ notifications : payment_id
+payments ||--o{ payment_status_history : payment_id
+payments ||--o{ processed_callbacks : payment_id
+reconciliation_reports ||--o{ reconciliation_items : report_id
+payments |o--o{ reconciliation_items : payment_id
+payments ||--o{ refund_requests : payment_id
+accounts ||--o{ refund_requests : requested_by
+accounts |o--o{ refund_requests : approved_by
+payments ||--o{ revenue_entries : payment_id
 @enduml
