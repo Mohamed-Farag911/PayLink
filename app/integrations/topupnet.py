@@ -15,20 +15,12 @@ class TopUpNetAdapter:
         self.callback_url = callback_url or settings.topupnet_callback_url
         self.timeout = settings.biller_timeout_seconds
 
-    def inquire(
-        self, customer_reference: str, amount: Decimal | None = None
-    ) -> InquiryResult:
+    def inquire(self, customer_reference: str, amount: Decimal | None = None) -> InquiryResult:
         if amount is None:
-            raise ValueError(
-                "TopUpNet requires the customer to specify a top-up amount"
-            )
-        return InquiryResult(
-            amount, f"TOPUP-INQ-{customer_reference}", {"phone": customer_reference}
-        )
+            raise ValueError("TopUpNet requires the customer to specify a top-up amount")
+        return InquiryResult(amount, f"TOPUP-INQ-{customer_reference}", {"phone": customer_reference})
 
-    def pay(
-        self, payment_reference: str, customer_reference: str, amount: Decimal
-    ) -> PaymentResult:
+    def pay(self, payment_reference: str, customer_reference: str, amount: Decimal) -> PaymentResult:
         response = httpx.post(
             f"{self.base_url}/topupnet/payments",
             json={
@@ -41,23 +33,12 @@ class TopUpNetAdapter:
         )
         response.raise_for_status()
         body = response.json()
-        return PaymentResult(
-            BillerResult(body.get("status", "ACCEPTED")),
-            body.get("provider_reference"),
-            body.get("message"),
-        )
+        return PaymentResult(BillerResult(body.get("status", "ACCEPTED")), body.get("provider_reference"), body.get("message"))
 
     def lookup(self, payment_reference: str) -> PaymentResult:
-        response = httpx.get(
-            f"{self.base_url}/topupnet/payments/{payment_reference}",
-            timeout=self.timeout,
-        )
+        response = httpx.get(f"{self.base_url}/topupnet/payments/{payment_reference}", timeout=self.timeout)
         if response.status_code == 404:
             return PaymentResult(BillerResult.UNKNOWN)
         response.raise_for_status()
         body = response.json()
-        return PaymentResult(
-            BillerResult(body.get("status", "UNKNOWN")),
-            body.get("provider_reference"),
-            body.get("message"),
-        )
+        return PaymentResult(BillerResult(body.get("status", "UNKNOWN")), body.get("provider_reference"), body.get("message"))

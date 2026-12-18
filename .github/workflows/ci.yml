@@ -74,3 +74,12 @@ jobs:
 
       - name: Build API image
         run: docker build -f Dockerfile -t paylink-api:ci .
+
+      - name: Build worker image
+        run: docker build -f Dockerfile.worker -t paylink-worker:ci .
+
+      - name: Build mock billers image
+        run: docker build -f Dockerfile.mock-billers -t paylink-mock-billers:ci .
+
+      - name: Build front end image
+        run: docker build -t paylink-frontend:ci ./frontend
