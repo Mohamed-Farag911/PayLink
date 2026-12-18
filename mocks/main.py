@@ -95,6 +95,10 @@ def electroco_status(payment_ref: str):
 @app.post("/aquaco/soap")
 async def aquaco_soap(request: Request):
     body = (await request.body()).decode("utf-8", errors="replace")
+    if "<!DOCTYPE" in body.upper():
+        raise HTTPException(
+            status_code=400, detail="Document type declarations are not allowed"
+        )
     try:
         root = ET.fromstring(body)
     except ET.ParseError as exc:
