@@ -10,6 +10,8 @@ import xml.etree.ElementTree as ET
 from decimal import Decimal
 
 import httpx
+from defusedxml import DefusedXmlException
+from defusedxml.ElementTree import fromstring as safe_fromstring
 from fastapi import BackgroundTasks, FastAPI, Header, HTTPException, Request, Response
 
 app = FastAPI(title="PayLink Mock Billers", version="2.0.0")
@@ -100,8 +102,8 @@ async def aquaco_soap(request: Request):
             status_code=400, detail="Document type declarations are not allowed"
         )
     try:
-        root = ET.fromstring(body)
-    except ET.ParseError as exc:
+        root = safe_fromstring(body)
+    except (ET.ParseError, DefusedXmlException) as exc:
         raise HTTPException(status_code=400, detail="Malformed SOAP-style XML") from exc
     operation = next(
         (
