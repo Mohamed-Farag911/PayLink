@@ -1,56 +1,90 @@
 @startuml
-title PayLink - Pay a Bill (happy path and failure branches)
-skinparam shadowing false
-autonumber
+ title PayLink - Pay a Bill Sequence
+ autonumber
+ skinparam shadowing false
+ skinparam sequenceMessageAlign center
+ skinparam defaultFontName Arial
+ actor Customer
+ participant "PayLink API" as API
+ participant "Idempotency Service" as Idem
+ participant "Payment Service" as Pay
+ participant "Fraud & Limit Checks" as Fraud
+ participant "Wallet Service" as Wallet
+ database Ledger
+ participant "Biller Adapter Factory" as Factory
+ participant "Selected Biller Adapter" as Adapter
+ participant "Biller System" as Biller
+ participant "Retry Scheduler" as Scheduler
+ participant "Notification Service" as Notify
+ participant "Audit Log" as Audit
 
-actor "Customer / Agent" as Client
-participant "API\n(FastAPI)" as API
-participant "Payment Service" as Pay
-participant "Fraud Chain\n(account > amount > daily > velocity)" as Fraud
-participant "Wallet / Ledger" as Wallet
-participant "Biller Adapter Factory\n+ Adapter" as Adapter
-participant "Biller\n(ElectroCo / AquaCo / TopUpNet)" as Biller
-queue "Outbox -> RabbitMQ" as Bus
-participant "Notification Worker" as Notify
-
-Client -> API : POST /payments {inquiryId, idempotencyKey}
-API -> Pay : create_payment()
-Pay -> Wallet : lock payer wallet row (SELECT ... FOR UPDATE)
-Pay -> Pay : look up idempotency record
-alt same key, same request hash
-  Pay --> API : original payment (duplicate_request = true)
-else same key, different request hash
-  Pay --> API : HTTP 409
-else new request
-  Pay -> Pay : create Payment [Initiated]
-  Pay -> Fraud : check limits / blocked / velocity
-  alt check fails or funds insufficient
-    Pay -> Pay : Initiated -> Rejected
-    Pay --> API : REJECTED + reason (no biller call, no hold)
-  else pass
-    Pay -> Wallet : append HOLD (available - total, held + total)
-    Pay -> Pay : Initiated -> FundsHeld
-    Pay -> Pay : FundsHeld -> SentToBiller
-    Pay -> Adapter : pay(paymentRef, reference, amount)
-    Adapter -> Biller : protocol-specific request (10 s timeout)
-    alt biller confirms
-      Biller --> Adapter : success
-      Pay -> Wallet : capture hold, credit fee income
-      Pay -> Wallet : agent commission 40% of fee (if agent payer)
-      Pay -> Pay : SentToBiller -> Completed
-    else biller refuses
-      Pay -> Pay : SentToBiller -> Failed
-      Pay -> Wallet : release hold
-      Pay -> Pay : Failed -> Refunded
-    else timeout / accepted-pending
-      Pay -> Pay : SentToBiller -> Unknown (funds stay held)
-      note right: retries after 1, 5, 15 minutes,\nthen callback / reconciliation.\nNever auto-refunded.
-    end
-    Pay -> Bus : enqueue payment.status.changed (same DB transaction)
-    Pay --> API : payment + status
-  end
-end
-API --> Client : 201 {status, reference, fee, total}
-Bus -> Notify : deliver event
-Notify -> Client : SMS + push (3 retries, then UNDELIVERED)
+ Customer -> API: POST /payments + Idempotency-Key
+ API -> Idem: find(wallet, key, requestHash)
+ alt key exists and request hash matches
+   Idem --> API: existing payment/result
+   API --> Customer: return original result (no new charge)
+ else key exists but request hash differs
+   Idem --> API: payload conflict
+   API --> Customer: HTTP 409 Conflict
+ else new idempotency key
+   Idem --> Pay: create payment (Initiated)
+   Pay -> Fraud: validate account, amount, daily limit, velocity
+   alt fraud or limit check fails
+     Fraud --> Pay: reject with reason
+     Pay -> Audit: record rejection
+     Pay --> API: Rejected
+     API --> Customer: payment rejected
+   else checks pass
+     Fraud --> Pay: approved
+     Pay -> Wallet: hold total amount in DB transaction
+     Wallet -> Wallet: SELECT wallet FOR UPDATE
+     Wallet -> Ledger: append HOLD (available -, held +)
+     Wallet --> Pay: FundsHeld
+     Pay -> Audit: record hold
+     Pay -> Factory: resolve adapter for biller
+     Factory --> Pay: adapter
+     Pay -> Adapter: dispatch payment request
+     Pay -> Biller: protocol-specific request
+     alt biller confirms immediately
+       Biller --> Pay: success
+       Pay -> Ledger: append capture / fee / commission entries
+       Pay -> Audit: record completion
+       Pay -> Notify: enqueue SMS and push
+       Pay --> API: Completed + receipt
+       API --> Customer: payment completed
+     else biller refuses
+       Biller --> Pay: refused
+       Pay -> Ledger: append hold-release entries
+       Pay -> Audit: record Failed -> Refunded
+       Pay -> Notify: enqueue failure SMS and push
+       Pay --> API: Refunded
+       API --> Customer: payment failed; funds released
+     else no definitive response within 10 seconds / async accepted
+       Biller --> Pay: timeout or accepted-pending
+       Pay -> Audit: record Unknown
+       note over Pay,Wallet
+         Funds remain held while the outcome is Unknown.
+         Unknown is never automatically refunded.
+       end note
+       Pay -> Scheduler: schedule retries at 1, 5, 15 minutes
+       Scheduler -> Adapter: re-query up to 3 times
+       Adapter -> Biller: status inquiry
+       Biller --> Adapter: eventual success/failure or no answer
+       Adapter --> Pay: normalized result / pending
+       alt later success
+         Pay -> Ledger: capture held amount and post fee/commission
+         Pay -> Audit: record Unknown -> Completed
+         Pay -> Notify: enqueue completion SMS and push
+       else later confirmed failure
+         Pay -> Ledger: release held amount
+         Pay -> Audit: record Unknown -> Failed -> Refunded
+         Pay -> Notify: enqueue failure SMS and push
+       else still unknown after retries
+         Pay -> Audit: record awaiting reconciliation
+       end
+       Pay --> API: current payment status
+       API --> Customer: processing status
+     end
+   end
+ end
 @enduml

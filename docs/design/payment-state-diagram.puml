@@ -1,29 +1,30 @@
 @startuml
-title PayLink - Payment State Machine
-skinparam shadowing false
-hide empty description
-
-[*] --> Initiated
-Initiated --> FundsHeld : fraud checks pass and\nwallet has enough funds
-Initiated --> Rejected : fraud check fails or\nfunds insufficient
-FundsHeld --> SentToBiller : request sent to biller
-SentToBiller --> Completed : biller confirms
-SentToBiller --> Failed : biller refuses
-SentToBiller --> Unknown : no answer within timeout
-Unknown --> Completed : later confirmation\n(callback / retry / settlement file)
-Unknown --> Failed : later refusal or reconciliation\nfinds no payment
-Failed --> Refunded : hold released to the wallet
-Completed --> [*]
-Rejected --> [*]
-Refunded --> [*]
-
-note right of Unknown
-  Never refunded automatically: money is returned
-  only once the biller definitely did not receive it.
-end note
-note bottom of Completed
-  Completed, Rejected and Refunded are final.
-  A completed-payment refund is a separate RefundRequest
-  plus a compensating ledger credit (Payment stays Completed).
-end note
+ title PayLink - Payment State Diagram (Student Brief Section 2.5)
+ hide empty description
+ skinparam shadowing false
+ skinparam defaultFontName Arial
+ [*] --> Initiated
+ Initiated --> FundsHeld : fraud checks pass\nand wallet has enough funds
+ Initiated --> Rejected : fraud check fails\nor funds are insufficient
+ FundsHeld --> SentToBiller : request sent to biller
+ SentToBiller --> Completed : biller confirms
+ SentToBiller --> Failed : biller refuses
+ SentToBiller --> Unknown : no answer within 10 seconds
+ Unknown --> Completed : later confirmation\n(callback / retry / settlement)
+ Unknown --> Failed : later refusal or\nreconciliation confirms no payment
+ Failed --> Refunded : held funds released to wallet
+ Completed --> [*]
+ Rejected --> [*]
+ Refunded --> [*]
+ note right of Unknown
+   Do not refund automatically.
+   Keep the funds held until the biller
+   outcome is definitive.
+ end note
+ note bottom of Completed
+   Completed is final. A post-completion
+   refund uses RefundRequest plus a
+   compensating ledger credit; it does
+   not change Payment.status.
+ end note
 @enduml
