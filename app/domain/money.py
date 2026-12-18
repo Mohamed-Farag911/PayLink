@@ -1,4 +1,4 @@
-from decimal import ROUND_HALF_UP, Decimal
+from decimal import Decimal, ROUND_HALF_UP
 
 CENT = Decimal("0.01")
 ZERO = Decimal("0.00")
