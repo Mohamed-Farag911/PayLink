@@ -30,18 +30,31 @@ class AquaCoAdapter:
         response.raise_for_status()
         return ET.fromstring(response.text)
 
-    def inquire(self, customer_reference: str, amount: Decimal | None = None) -> InquiryResult:
+    def inquire(
+        self, customer_reference: str, amount: Decimal | None = None
+    ) -> InquiryResult:
         root = self._request("BillInquiry", {"waterAccount": customer_reference})
         bill = root.findtext("./Body/BillInquiryResponse/amount")
-        ref = root.findtext("./Body/BillInquiryResponse/inquiryId") or customer_reference
+        ref = (
+            root.findtext("./Body/BillInquiryResponse/inquiryId")
+            or customer_reference
+        )
         if bill is None:
             raise ValueError("AquaCo response did not contain an amount")
-        return InquiryResult(Decimal(bill), ref, {"xml": ET.tostring(root, encoding="unicode")})
+        return InquiryResult(
+            Decimal(bill), ref, {"xml": ET.tostring(root, encoding="unicode")}
+        )
 
-    def pay(self, payment_reference: str, customer_reference: str, amount: Decimal) -> PaymentResult:
+    def pay(
+        self, payment_reference: str, customer_reference: str, amount: Decimal
+    ) -> PaymentResult:
         root = self._request(
             "SubmitPayment",
-            {"paymentId": payment_reference, "waterAccount": customer_reference, "paymentAmount": str(amount)},
+            {
+                "paymentId": payment_reference,
+                "waterAccount": customer_reference,
+                "paymentAmount": str(amount),
+            },
         )
         status = root.findtext("./Body/SubmitPaymentResponse/status") or "FAILED"
         provider_ref = root.findtext("./Body/SubmitPaymentResponse/providerReference")
@@ -51,4 +64,7 @@ class AquaCoAdapter:
     def lookup(self, payment_reference: str) -> PaymentResult:
         root = self._request("PaymentStatus", {"paymentId": payment_reference})
         status = root.findtext("./Body/PaymentStatusResponse/status") or "UNKNOWN"
-        return PaymentResult(BillerResult(status), root.findtext("./Body/PaymentStatusResponse/providerReference"))
+        return PaymentResult(
+            BillerResult(status),
+            root.findtext("./Body/PaymentStatusResponse/providerReference"),
+        )
