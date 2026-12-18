@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from decimal import Decimal
 
-from sqlalchemy import event, func, select
+from sqlalchemy import func, select, event
 from sqlalchemy.orm import Session
 
 from app.domain.money import ZERO, money
@@ -10,22 +10,8 @@ from app.models import Account, AuditLog, LedgerEntry, Wallet
 
 
 def wallet_balances(db: Session, wallet: Wallet) -> tuple[Decimal, Decimal]:
-    available = (
-        db.scalar(
-            select(func.coalesce(func.sum(LedgerEntry.available_delta), 0)).where(
-                LedgerEntry.wallet_id == wallet.id
-            )
-        )
-        or ZERO
-    )
-    held = (
-        db.scalar(
-            select(func.coalesce(func.sum(LedgerEntry.held_delta), 0)).where(
-                LedgerEntry.wallet_id == wallet.id
-            )
-        )
-        or ZERO
-    )
+    available = db.scalar(select(func.coalesce(func.sum(LedgerEntry.available_delta), 0)).where(LedgerEntry.wallet_id == wallet.id)) or ZERO
+    held = db.scalar(select(func.coalesce(func.sum(LedgerEntry.held_delta), 0)).where(LedgerEntry.wallet_id == wallet.id)) or ZERO
     return money(available), money(held)
 
 
@@ -63,9 +49,7 @@ def append_ledger(
     )
     available, held = wallet_balances(db, wallet)
     if available < ZERO or held < ZERO:
-        raise ValueError(
-            "Ledger invariant violated: wallet balances cannot be negative"
-        )
+        raise ValueError("Ledger invariant violated: wallet balances cannot be negative")
     return entry
 
 
@@ -79,16 +63,8 @@ def write_audit(
     actor_role: str = "SYSTEM",
     reason: str | None = None,
 ) -> AuditLog:
-    if actor_id is None and actor_role in {
-        "SYSTEM",
-        "ADMIN",
-        "SUPPORT",
-        "BILLER",
-        "WORKER",
-    }:
-        actor_id = db.scalar(
-            select(Account.id).where(Account.account_type == actor_role).limit(1)
-        )
+    if actor_id is None and actor_role in {"SYSTEM", "ADMIN", "SUPPORT", "BILLER", "WORKER"}:
+        actor_id = db.scalar(select(Account.id).where(Account.account_type == actor_role).limit(1))
     row = AuditLog(
         actor_id=actor_id,
         actor_role=actor_role,
