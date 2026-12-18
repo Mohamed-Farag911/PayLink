@@ -1,34 +1,7 @@
+name: paylink-phase2
 services:
-  api:
-    build:
-      context: .
-      dockerfile: Dockerfile
-    container_name: paylink-api
-    ports:
-      - "8000:8000"
-    environment:
-      # Reserved for the Phase 2 database integration.
-      # The Phase 1 skeleton does not execute database queries yet.
-      DATABASE_URL: postgresql://paylink:${POSTGRES_PASSWORD:-paylink_local_dev_only}@db:5432/paylink
-      APP_ENV: development
-    depends_on:
-      db:
-        condition: service_healthy
-    healthcheck:
-      test:
-        - CMD
-        - python
-        - -c
-        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2)"
-      interval: 10s
-      timeout: 3s
-      retries: 5
-      start_period: 5s
-    restart: unless-stopped
-
   db:
     image: postgres:16-alpine
-    container_name: paylink-db
     environment:
       POSTGRES_DB: paylink
       POSTGRES_USER: paylink
@@ -41,8 +14,155 @@ services:
       test: ["CMD-SHELL", "pg_isready -U paylink -d paylink"]
       interval: 5s
       timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  rabbitmq:
+    image: rabbitmq:3-management-alpine
+    environment:
+      RABBITMQ_DEFAULT_USER: paylink
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-paylink_rabbit_local}
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
       retries: 10
-      start_period: 5s
+    restart: unless-stopped
+
+  mock-billers:
+    image: paylink-mock-billers:${PAYLINK_IMAGE_TAG:-local}
+    build:
+      context: .
+      dockerfile: Dockerfile.mock-billers
+    environment:
+      ELECTROCO_API_KEY: ${ELECTROCO_API_KEY:-local-electroco-key}
+      TOPUPNET_CALLBACK_SECRET: ${TOPUPNET_CALLBACK_SECRET:-local-topupnet-callback-secret}
+    ports:
+      - "8101:8101"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8101/health', timeout=2)"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  api:
+    image: paylink-api:${PAYLINK_IMAGE_TAG:-local}
+    build:
+      context: .
+      dockerfile: Dockerfile
+    environment:
+      APP_ENV: ${APP_ENV:-development}
+      DATABASE_URL: postgresql+psycopg://paylink:${POSTGRES_PASSWORD:-paylink_local_dev_only}@db:5432/paylink
+      RABBITMQ_URL: amqp://paylink:${RABBITMQ_PASSWORD:-paylink_rabbit_local}@rabbitmq:5672/%2F
+      ELECTROCO_BASE_URL: http://mock-billers:8101
+      AQUACO_BASE_URL: http://mock-billers:8101
+      TOPUPNET_BASE_URL: http://mock-billers:8101
+      TOPUPNET_CALLBACK_URL: http://api:8000/api/v1/billers/topupnet/callback
+      ELECTROCO_API_KEY: ${ELECTROCO_API_KEY:-local-electroco-key}
+      TOPUPNET_CALLBACK_SECRET: ${TOPUPNET_CALLBACK_SECRET:-local-topupnet-callback-secret}
+      ADMIN_API_KEY: ${ADMIN_API_KEY:-local-admin-key-change-me}
+      AGENT_DAILY_LIMIT_EGP: ${AGENT_DAILY_LIMIT_EGP:-30000}
+      BILLER_TIMEOUT_SECONDS: 10
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000,http://localhost:5173,http://localhost:4200}
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+      mock-billers:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/ready', timeout=2)"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+      start_period: 15s
+    restart: unless-stopped
+
+  frontend:
+    image: paylink-frontend:${PAYLINK_IMAGE_TAG:-local}
+    build:
+      context: ./frontend
+    ports:
+      - "3000:80"
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+
+  outbox-publisher:
+    image: paylink-worker:${PAYLINK_IMAGE_TAG:-local}
+    build:
+      context: .
+      dockerfile: Dockerfile.worker
+    command: ["python", "-m", "app.workers.main"]
+    environment:
+      WORKER_ROLE: publisher
+      DATABASE_URL: postgresql+psycopg://paylink:${POSTGRES_PASSWORD:-paylink_local_dev_only}@db:5432/paylink
+      RABBITMQ_URL: amqp://paylink:${RABBITMQ_PASSWORD:-paylink_rabbit_local}@rabbitmq:5672/%2F
+    depends_on:
+      db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    restart: unless-stopped
+
+  notifications-worker:
+    image: paylink-worker:${PAYLINK_IMAGE_TAG:-local}
+    build:
+      context: .
+      dockerfile: Dockerfile.worker
+    environment:
+      WORKER_ROLE: notifications
+      DATABASE_URL: postgresql+psycopg://paylink:${POSTGRES_PASSWORD:-paylink_local_dev_only}@db:5432/paylink
+      RABBITMQ_URL: amqp://paylink:${RABBITMQ_PASSWORD:-paylink_rabbit_local}@rabbitmq:5672/%2F
+      NOTIFICATION_RETRY_LIMIT: 3
+    depends_on:
+      db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    restart: unless-stopped
+
+  reconciliation-worker:
+    image: paylink-worker:${PAYLINK_IMAGE_TAG:-local}
+    build:
+      context: .
+      dockerfile: Dockerfile.worker
+    environment:
+      WORKER_ROLE: reconciliation
+      DATABASE_URL: postgresql+psycopg://paylink:${POSTGRES_PASSWORD:-paylink_local_dev_only}@db:5432/paylink
+      RABBITMQ_URL: amqp://paylink:${RABBITMQ_PASSWORD:-paylink_rabbit_local}@rabbitmq:5672/%2F
+    depends_on:
+      db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    restart: unless-stopped
+
+  retry-worker:
+    image: paylink-worker:${PAYLINK_IMAGE_TAG:-local}
+    build:
+      context: .
+      dockerfile: Dockerfile.worker
+    environment:
+      WORKER_ROLE: retry
+      DATABASE_URL: postgresql+psycopg://paylink:${POSTGRES_PASSWORD:-paylink_local_dev_only}@db:5432/paylink
+      RABBITMQ_URL: amqp://paylink:${RABBITMQ_PASSWORD:-paylink_rabbit_local}@rabbitmq:5672/%2F
+      ELECTROCO_BASE_URL: http://mock-billers:8101
+      AQUACO_BASE_URL: http://mock-billers:8101
+      TOPUPNET_BASE_URL: http://mock-billers:8101
+      ELECTROCO_API_KEY: ${ELECTROCO_API_KEY:-local-electroco-key}
+      BILLER_TIMEOUT_SECONDS: 10
+    depends_on:
+      db:
+        condition: service_healthy
+      mock-billers:
+        condition: service_healthy
     restart: unless-stopped
 
 volumes:
