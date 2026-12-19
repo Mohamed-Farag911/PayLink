@@ -1,104 +1,83 @@
 @startuml
- title PayLink - Use Case Diagram (Final)
- left to right direction
- skinparam packageStyle rectangle
- skinparam shadowing false
- skinparam actorStyle awesome
- skinparam usecaseBorderColor #334155
- skinparam packageBorderColor #64748b
- skinparam ArrowColor #475569
- skinparam defaultFontName Arial
+title PayLink - Use Case Overview
+left to right direction
+skinparam packageStyle rectangle
+skinparam shadowing false
 
- actor Customer
- actor Agent
- actor "Support Employee" as Support
- actor Admin
- actor "Biller Systems\n(ElectroCo, AquaCo, TopUpNet; NetCo optional)" as Biller
- actor "Notification Provider\n(SMS / Push / optional Email)" as Notify
- actor "Nightly Scheduler" as Scheduler
+actor Customer
+actor Agent
+actor Support
+actor Admin
+actor "Biller Systems\n(ElectroCo / AquaCo / TopUpNet,\nNetCo optional)" as Biller
+actor "Nightly Scheduler" as Scheduler
+actor "Notification Provider\n(SMS / Push / Email)" as NotifyProvider
 
- rectangle "PayLink System" {
-   package "Accounts & Wallet" {
-     usecase "Register Customer / Request\nVerification Upgrade" as UC_Register
-     usecase "Approve Verification\nUpgrade" as UC_ApproveVerify
-     usecase "View Wallet Balance\n& Transaction History" as UC_ViewWallet
-     usecase "Top Up Wallet\n(Card / Agent Cash)" as UC_TopUp
-     usecase "Block / Unblock Account" as UC_Block
-   }
-   package "Biller Catalog & Fees" {
-     usecase "Browse Active Billers\n& Required Fields" as UC_Browse
-     usecase "Run Bill Inquiry\n& Preview Fee / Total" as UC_Inquiry
-     usecase "Manage Billers, Services,\nFees, Limits & Promotions" as UC_ManageCatalog
-     usecase "Calculate Service Fee\n(Fixed / % / Tiered / Promo)" as UC_Fee
-   }
-   package "Payments & Lifecycle" {
-     usecase "Pay Bill from\nCustomer Wallet" as UC_Pay
-     usecase "Pay on Behalf of Customer\n(Agent Wallet)" as UC_AgentPay
-     usecase "Validate Limits, Hold Funds\n& Dispatch to Biller" as UC_ProcessPayment
-     usecase "Handle Biller Result" as UC_HandleResult
-     usecase "Process Callback / Retry\nUnknown Payment" as UC_CallbackRetry
-     usecase "Release Held Funds on\nConfirmed Failure" as UC_Release
-     usecase "Request Refund for\nCompleted Payment" as UC_RequestRefund
-     usecase "Review Refund & Post\nCompensating Wallet Credit" as UC_ReviewRefund
-   }
-   package "Support, Reporting & Notifications" {
-     usecase "Search Payment by Reference\n& View Full History" as UC_Search
-     usecase "Run Reconciliation &\nReview Discrepancies" as UC_Reconcile
-     usecase "View Daily Totals\n(Payments / Fees / Commissions / Failures)" as UC_Totals
-     usecase "Send SMS / Push\n(and optional Email)" as UC_Notify
-   }
- }
+rectangle "PayLink System" {
+  package "Accounts & Wallet" {
+    usecase "Register Customer /\nRequest Upgrade" as UC_Register
+    usecase "Approve Verification Upgrade" as UC_Verify
+    usecase "View Wallet &\nTransaction History" as UC_Wallet
+    usecase "Top Up Wallet" as UC_TopUp
+    usecase "Block / Unblock Account" as UC_Block
+  }
+  package "Biller Catalog & Fees" {
+    usecase "Browse Billers &\nRequired Fields" as UC_Browse
+    usecase "Bill Inquiry & Fee Preview" as UC_Inquiry
+    usecase "Calculate Fee\n(Fixed / % / Tiered / Promo)" as UC_Fee
+    usecase "Manage Billers, Services\n& Fee Configuration" as UC_Manage
+  }
+  package "Payments & Lifecycle" {
+    usecase "Pay Bill from\nCustomer Wallet" as UC_Pay
+    usecase "Agent Pays on Behalf\n(Agent Wallet)" as UC_AgentPay
+    usecase "Check Limits, Hold Funds\n& Dispatch Payment" as UC_Dispatch
+    usecase "Handle Biller Result" as UC_Result
+    usecase "Release Hold on\nConfirmed Failure" as UC_Release
+    usecase "Process Callback /\nRetry Unknown" as UC_Retry
+    usecase "Request Completed\nPayment Refund" as UC_RefundReq
+    usecase "Review Refund /\nCompensating Credit" as UC_RefundReview
+  }
+  package "Support, Reporting & Notifications" {
+    usecase "Search Payment &\nView Full History" as UC_Search
+    usecase "Nightly Reconciliation &\nDiscrepancy Review" as UC_Recon
+    usecase "Send SMS / Push\n(and optional Email)" as UC_Notify
+    usecase "Daily Financial &\nOperational Totals" as UC_Totals
+  }
+}
 
- Customer --> UC_Register
- Customer --> UC_ViewWallet
- Customer --> UC_TopUp
- Customer --> UC_Browse
- Customer --> UC_Inquiry
- Customer --> UC_Pay
- Customer --> UC_RequestRefund
+Customer --> UC_Register
+Customer --> UC_Wallet
+Customer --> UC_TopUp
+Customer --> UC_Browse
+Customer --> UC_Inquiry
+Customer --> UC_Pay
+Customer --> UC_RefundReq
+Agent --> UC_TopUp
+Agent --> UC_Inquiry
+Agent --> UC_AgentPay
+Support --> UC_Block
+Support --> UC_Search
+Support --> UC_RefundReview
+Support --> UC_Recon
+Admin --> UC_Verify
+Admin --> UC_Manage
+Admin --> UC_Totals
+Scheduler --> UC_Recon
+Scheduler --> UC_Retry
+Biller --> UC_Result
+Biller --> UC_Retry
+NotifyProvider --> UC_Notify
 
- Agent --> UC_TopUp
- Agent --> UC_Browse
- Agent --> UC_Inquiry
- Agent --> UC_AgentPay
+UC_Inquiry ..> UC_Fee : <<include>>
+UC_Pay ..> UC_Dispatch : <<include>>
+UC_AgentPay ..> UC_Dispatch : <<include>>
+UC_Dispatch ..> UC_Result : <<include>>
+UC_Release ..> UC_Result : <<extend>>
+UC_RefundReq <.. UC_RefundReview : <<extend>>
+UC_Result ..> UC_Notify : <<include>>
 
- Support --> UC_ApproveVerify
- Support --> UC_Block
- Support --> UC_Search
- Support --> UC_ReviewRefund
- Support --> UC_Reconcile
-
- Admin --> UC_ManageCatalog
- Admin --> UC_Totals
-
- Biller --> UC_Inquiry
- Biller --> UC_ProcessPayment
- Biller --> UC_CallbackRetry
- Biller --> UC_Reconcile
- Scheduler --> UC_CallbackRetry
- Scheduler --> UC_Reconcile
- Notify --> UC_Notify
-
- UC_Inquiry .> UC_Fee : <<include>>
- UC_Pay .> UC_ProcessPayment : <<include>>
- UC_AgentPay .> UC_ProcessPayment : <<include>>
- UC_ProcessPayment .> UC_HandleResult : <<include>>
- UC_Release .> UC_HandleResult : <<extend>>
- UC_ReviewRefund .> UC_RequestRefund : <<extend>>
- UC_ReviewRefund .> UC_Notify : <<include>>
- UC_Pay .> UC_Notify : <<include>>
- UC_AgentPay .> UC_Notify : <<include>>
-
- note bottom of UC_ProcessPayment
-   Team decision: agent-assisted walk-in payments debit the agent wallet;
-   40% of the actual service fee is credited to the agent on Completed only.
- end note
- note bottom of UC_CallbackRetry
-   Unknown keeps funds held. Retry after 1, 5 and 15 minutes;
-   never refund until the biller outcome is definitive.
- end note
- note bottom of UC_ReviewRefund
-   A refund of a Completed payment uses a separate RefundRequest
-   and compensating ledger credit. Payment remains Completed.
- end note
+note top of UC_RefundReq
+  Completed stays final. A completed-payment refund is a
+  separate RefundRequest plus a compensating ledger credit.
+  Unknown = funds held, never auto-refunded.
+end note
 @enduml

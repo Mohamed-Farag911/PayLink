@@ -1,4 +1,5 @@
 """ElectroCo API v2 adapter. The v2 contract is isolated in this integration module."""
+
 from __future__ import annotations
 
 import hashlib
@@ -35,21 +36,15 @@ class ElectroCoV2Adapter:
         response.raise_for_status()
         return response.json()
 
-    def inquire(
-        self, customer_reference: str, amount: Decimal | None = None
-    ) -> InquiryResult:
-        result = self._post(
-            "/electroco/v2/inquiries", {"meter_ref": customer_reference}
-        )
+    def inquire(self, customer_reference: str, amount: Decimal | None = None) -> InquiryResult:
+        result = self._post("/electroco/v2/inquiries", {"meter_ref": customer_reference})
         return InquiryResult(
             amount=from_piasters(int(result["bill_amount_piasters"])),
             provider_reference=str(result["inquiry_reference"]),
             raw=result,
         )
 
-    def pay(
-        self, payment_reference: str, customer_reference: str, amount: Decimal
-    ) -> PaymentResult:
+    def pay(self, payment_reference: str, customer_reference: str, amount: Decimal) -> PaymentResult:
         result = self._post(
             "/electroco/v2/payments",
             {
@@ -65,18 +60,9 @@ class ElectroCoV2Adapter:
         )
 
     def lookup(self, payment_reference: str) -> PaymentResult:
-        response = httpx.get(
-            f"{self.base_url}/electroco/v2/payments/{payment_reference}",
-            timeout=self.timeout,
-        )
+        response = httpx.get(f"{self.base_url}/electroco/v2/payments/{payment_reference}", timeout=self.timeout)
         if response.status_code == 404:
-            return PaymentResult(
-                BillerResult.UNKNOWN, message="No final ElectroCo status"
-            )
+            return PaymentResult(BillerResult.UNKNOWN, message="No final ElectroCo status")
         response.raise_for_status()
         data = response.json()
-        return PaymentResult(
-            BillerResult(data.get("status", "UNKNOWN")),
-            data.get("provider_reference"),
-            data.get("message"),
-        )
+        return PaymentResult(BillerResult(data.get("status", "UNKNOWN")), data.get("provider_reference"), data.get("message"))

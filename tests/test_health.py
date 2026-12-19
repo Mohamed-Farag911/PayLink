@@ -19,4 +19,4 @@ def test_root_endpoint_returns_running_message() -> None:
     response = client.get("/")
 
     assert response.status_code == 200
-    assert response.json() == {"message": "PayLink API is running"}
+    assert response.json() == {"application": "PayLink", "version": "2.0.0", "docs": "/docs"}

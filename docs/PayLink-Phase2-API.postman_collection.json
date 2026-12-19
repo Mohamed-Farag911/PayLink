@@ -1,0 +1,1333 @@
+{
+  "info": {
+    "name": "PayLink Phase 2 API",
+    "description": "38-operation collection generated from the current FastAPI OpenAPI schema. Set baseUrl and adminKey. Fill required placeholder values and request bodies for your data.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Accounts & Wallet",
+      "item": [
+        {
+          "name": "POST /api/v1/accounts",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/accounts",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "accounts"
+              ]
+            },
+            "description": "Register Account",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"account_type\": \"CUSTOMER\",\n  \"full_name\": \"Sample Customer\",\n  \"phone_number\": \"+201000000001\",\n  \"email\": \"customer@example.test\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET /api/v1/accounts/{account_id}",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/accounts/:account_id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "accounts",
+                ":account_id"
+              ],
+              "variable": [
+                {
+                  "key": "account_id",
+                  "value": "",
+                  "description": "Path parameter"
+                }
+              ]
+            },
+            "description": "Get Account"
+          },
+          "response": []
+        },
+        {
+          "name": "PATCH /api/v1/accounts/{account_id}/verification",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/accounts/:account_id/verification",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "accounts",
+                ":account_id",
+                "verification"
+              ],
+              "variable": [
+                {
+                  "key": "account_id",
+                  "value": "",
+                  "description": "Path parameter"
+                }
+              ],
+              "query": [
+                {
+                  "key": "reason",
+                  "value": "",
+                  "description": ""
+                }
+              ]
+            },
+            "description": "Upgrade Verification"
+          },
+          "response": []
+        },
+        {
+          "name": "GET /api/v1/wallets/{account_id}",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/wallets/:account_id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "wallets",
+                ":account_id"
+              ],
+              "variable": [
+                {
+                  "key": "account_id",
+                  "value": "",
+                  "description": "Path parameter"
+                }
+              ]
+            },
+            "description": "Get Wallet Balance"
+          },
+          "response": []
+        },
+        {
+          "name": "POST /api/v1/wallets/{account_id}/topups",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/wallets/:account_id/topups",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "wallets",
+                ":account_id",
+                "topups"
+              ],
+              "variable": [
+                {
+                  "key": "account_id",
+                  "value": "",
+                  "description": "Path parameter"
+                }
+              ]
+            },
+            "description": "Top Up",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": \"1000.00\",\n  \"method\": \"SIMULATED_CARD\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET /api/v1/wallets/{account_id}/ledger",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/wallets/:account_id/ledger",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "wallets",
+                ":account_id",
+                "ledger"
+              ],
+              "variable": [
+                {
+                  "key": "account_id",
+                  "value": "",
+                  "description": "Path parameter"
+                }
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "",
+                  "description": ""
+                }
+              ]
+            },
+            "description": "Get Ledger"
+          },
+          "response": []
+        },
+        {
+          "name": "GET /api/v1/accounts/{account_id}/transactions",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/accounts/:account_id/transactions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "accounts",
+                ":account_id",
+                "transactions"
+              ],
+              "variable": [
+                {
+                  "key": "account_id",
+                  "value": "",
+                  "description": "Path parameter"
+                }
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "",
+                  "description": ""
+                },
+                {
+                  "key": "page_size",
+                  "value": "",
+                  "description": ""
+                }
+              ]
+            },
+            "description": "Transaction History"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Admin & Support",
+      "item": [
+        {
+          "name": "POST /api/v1/support/accounts/{account_id}/block",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Admin-Key",
+                "value": "{{adminKey}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/support/accounts/:account_id/block",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "support",
+                "accounts",
+                ":account_id",
+                "block"
+              ],
+              "variable": [
+                {
+                  "key": "account_id",
+                  "value": "",
+                  "description": "Path parameter"
+                }
+              ],
+              "query": [
+                {
+                  "key": "reason",
+                  "value": "",
+                  "description": ""
+                }
+              ]
+            },
+            "description": "Block Account"
+          },
+          "response": []
+        },
+        {
+          "name": "POST /api/v1/support/accounts/{account_id}/unblock",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Admin-Key",
+                "value": "{{adminKey}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/support/accounts/:account_id/unblock",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "support",
+                "accounts",
+                ":account_id",
+                "unblock"
+              ],
+              "variable": [
+                {
+                  "key": "account_id",
+                  "value": "",
+                  "description": "Path parameter"
+                }
+              ],
+              "query": [
+                {
+                  "key": "reason",
+                  "value": "",
+                  "description": ""
+                }
+              ]
+            },
+            "description": "Unblock Account"
+          },
+          "response": []
+        },
+        {
+          "name": "POST /api/v1/admin/billers",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Admin-Key",
+                "value": "{{adminKey}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/billers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "billers"
+              ]
+            },
+            "description": "Create Biller",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"NEWBILLER\",\n  \"name\": \"New Biller\",\n  \"protocol\": \"REST_JSON\",\n  \"adapter_key\": \"newbiller_adapter\",\n  \"active\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "PATCH /api/v1/admin/billers/{biller_id}",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "X-Admin-Key",
+                "value": "{{adminKey}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/billers/:biller_id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "billers",
+                ":biller_id"
+              ],
+              "variable": [
+                {
+                  "key": "biller_id",
+                  "value": "",
+                  "description": "Path parameter"
+                }
+              ],
+              "query": [
+                {
+                  "key": "active",
+                  "value": "",
+                  "description": ""
+                },
+                {
+                  "key": "name",
+                  "value": "",
+                  "description": ""
+                }
+              ]
+            },
+            "description": "Update Biller"
+          },
+          "response": []
+        },
+        {
+          "name": "POST /api/v1/admin/billers/{biller_id}/services",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Admin-Key",
+                "value": "{{adminKey}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/billers/:biller_id/services",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "billers",
+                ":biller_id",
+                "services"
+              ],
+              "variable": [
+                {
+                  "key": "biller_id",
+                  "value": "",
+                  "description": "Path parameter"
+                }
+              ]
+            },
+            "description": "Create Service",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"NEW_SERVICE\",\n  \"name\": \"New Service\",\n  \"category\": \"UTILITY\",\n  \"required_fields\": {\n    \"customer_reference\": \"string\"\n  },\n  \"min_amount\": \"5.00\",\n  \"max_amount\": \"10000.00\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "PATCH /api/v1/admin/services/{service_id}",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "X-Admin-Key",
+                "value": "{{adminKey}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/services/:service_id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "services",
+                ":service_id"
+              ],
+              "variable": [
+                {
+                  "key": "service_id",
+                  "value": "",
+                  "description": "Path parameter"
+                }
+              ]
+            },
+            "description": "Update Service",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"active\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST /api/v1/support/refunds/{refund_id}/approve",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Admin-Key",
+                "value": "{{adminKey}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/support/refunds/:refund_id/approve",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "support",
+                "refunds",
+                ":refund_id",
+                "approve"
+              ],
+              "variable": [
+                {
+                  "key": "refund_id",
+                  "value": "",
+                  "description": "Path parameter"
+                }
+              ]
+            },
+            "description": "Approve Refund Request",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"decided_by\": \"support-actor-id\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST /api/v1/support/refunds/{refund_id}/reject",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Admin-Key",
+                "value": "{{adminKey}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/support/refunds/:refund_id/reject",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "support",
+                "refunds",
+                ":refund_id",
+                "reject"
+              ],
+              "variable": [
+                {
+                  "key": "refund_id",
+                  "value": "",
+                  "description": "Path parameter"
+                }
+              ]
+            },
+            "description": "Reject Refund Request",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"decided_by\": \"support-actor-id\",\n  \"reason\": \"Insufficient evidence\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET /api/v1/admin/limits",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Admin-Key",
+                "value": "{{adminKey}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/limits",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "limits"
+              ]
+            },
+            "description": "Get Runtime Limits"
+          },
+          "response": []
+        },
+        {
+          "name": "PUT /api/v1/admin/limits/{setting_key}",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "X-Admin-Key",
+                "value": "{{adminKey}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/limits/:setting_key",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "limits",
+                ":setting_key"
+              ],
+              "variable": [
+                {
+                  "key": "setting_key",
+                  "value": "",
+                  "description": "Path parameter"
+                }
+              ]
+            },
+            "description": "Put Runtime Limit",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"value\": \"5000.00\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST /api/v1/admin/fee-rules",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Admin-Key",
+                "value": "{{adminKey}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/fee-rules",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "fee-rules"
+              ]
+            },
+            "description": "Upsert Fee Rule",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"service_code\": \"ELECTRICITY\",\n  \"fee_type\": \"FIXED\",\n  \"fixed_amount\": \"2.50\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET /api/v1/admin/fee-rules",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Admin-Key",
+                "value": "{{adminKey}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/fee-rules",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "fee-rules"
+              ]
+            },
+            "description": "List Fee Rules"
+          },
+          "response": []
+        },
+        {
+          "name": "POST /api/v1/admin/promotions",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Admin-Key",
+                "value": "{{adminKey}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/promotions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "promotions"
+              ]
+            },
+            "description": "Create Promotion",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"biller_code\": \"ELECTROCO\",\n  \"name\": \"Demo promotion\",\n  \"starts_at\": \"2026-12-10T00:00:00Z\",\n  \"ends_at\": \"2026-12-11T00:00:00Z\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET /api/v1/admin/audit-logs",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Admin-Key",
+                "value": "{{adminKey}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/audit-logs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "audit-logs"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "",
+                  "description": ""
+                }
+              ]
+            },
+            "description": "List Audit Logs"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Biller Catalog",
+      "item": [
+        {
+          "name": "GET /api/v1/billers",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/billers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "billers"
+              ]
+            },
+            "description": "List Billers"
+          },
+          "response": []
+        },
+        {
+          "name": "GET /api/v1/billers/{biller_code}",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/billers/:biller_code",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "billers",
+                ":biller_code"
+              ],
+              "variable": [
+                {
+                  "key": "biller_code",
+                  "value": "",
+                  "description": "Path parameter"
+                }
+              ]
+            },
+            "description": "Get Biller"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Health",
+      "item": [
+        {
+          "name": "GET /",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": []
+            },
+            "description": "Root"
+          },
+          "response": []
+        },
+        {
+          "name": "GET /health",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/health",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": []
+            },
+            "description": "Health"
+          },
+          "response": []
+        },
+        {
+          "name": "GET /ready",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/ready",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": []
+            },
+            "description": "Readiness"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Notifications & Reconciliation",
+      "item": [
+        {
+          "name": "GET /api/v1/notifications/{account_id}",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/notifications/:account_id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "notifications",
+                ":account_id"
+              ],
+              "variable": [
+                {
+                  "key": "account_id",
+                  "value": "",
+                  "description": "Path parameter"
+                }
+              ]
+            },
+            "description": "List Notifications"
+          },
+          "response": []
+        },
+        {
+          "name": "GET /api/v1/admin/reports/daily-totals",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Admin-Key",
+                "value": "{{adminKey}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/reports/daily-totals",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "reports",
+                "daily-totals"
+              ]
+            },
+            "description": "Daily Totals"
+          },
+          "response": []
+        },
+        {
+          "name": "POST /api/v1/admin/reconciliation/upload",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Admin-Key",
+                "value": "{{adminKey}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/reconciliation/upload",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "reconciliation",
+                "upload"
+              ],
+              "query": [
+                {
+                  "key": "biller_code",
+                  "value": "",
+                  "description": ""
+                }
+              ]
+            },
+            "description": "Upload Settlement",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": "",
+                  "description": "Choose a settlement CSV file"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET /api/v1/admin/reconciliation/reports",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Admin-Key",
+                "value": "{{adminKey}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/reconciliation/reports",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "reconciliation",
+                "reports"
+              ]
+            },
+            "description": "List Reconciliation Reports"
+          },
+          "response": []
+        },
+        {
+          "name": "GET /api/v1/admin/reconciliation/reports/{report_id}",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Admin-Key",
+                "value": "{{adminKey}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/reconciliation/reports/:report_id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "reconciliation",
+                "reports",
+                ":report_id"
+              ],
+              "variable": [
+                {
+                  "key": "report_id",
+                  "value": "",
+                  "description": "Path parameter"
+                }
+              ]
+            },
+            "description": "Get Reconciliation Report"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Payments",
+      "item": [
+        {
+          "name": "POST /api/v1/inquiries",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/inquiries",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "inquiries"
+              ]
+            },
+            "description": "Create Inquiry",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"account_id\": \"{{accountId}}\",\n  \"service_code\": \"ELECTRICITY\",\n  \"customer_reference\": \"METER-123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET /api/v1/inquiries/{inquiry_id}",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/inquiries/:inquiry_id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "inquiries",
+                ":inquiry_id"
+              ],
+              "variable": [
+                {
+                  "key": "inquiry_id",
+                  "value": "",
+                  "description": "Path parameter"
+                }
+              ]
+            },
+            "description": "Get Inquiry"
+          },
+          "response": []
+        },
+        {
+          "name": "POST /api/v1/payments",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/payments",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "payments"
+              ]
+            },
+            "description": "Pay Bill",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"payer_account_id\": \"{{accountId}}\",\n  \"inquiry_id\": \"{{inquiryId}}\",\n  \"idempotency_key\": \"{{idempotencyKey}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET /api/v1/payments/{payment_id}",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/payments/:payment_id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "payments",
+                ":payment_id"
+              ],
+              "variable": [
+                {
+                  "key": "payment_id",
+                  "value": "",
+                  "description": "Path parameter"
+                }
+              ]
+            },
+            "description": "Get Payment"
+          },
+          "response": []
+        },
+        {
+          "name": "GET /api/v1/payments/by-reference/{payment_reference}",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/payments/by-reference/:payment_reference",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "payments",
+                "by-reference",
+                ":payment_reference"
+              ],
+              "variable": [
+                {
+                  "key": "payment_reference",
+                  "value": "",
+                  "description": "Path parameter"
+                }
+              ]
+            },
+            "description": "Get Payment By Reference"
+          },
+          "response": []
+        },
+        {
+          "name": "POST /api/v1/billers/topupnet/callback",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/billers/topupnet/callback",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "billers",
+                "topupnet",
+                "callback"
+              ]
+            },
+            "description": "Topupnet Callback",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"callback_id\": \"callback-123\",\n  \"payment_ref\": \"{{paymentReference}}\",\n  \"status\": \"SUCCESS\",\n  \"provider_reference\": \"provider-123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST /api/v1/payments/{payment_id}/refund-requests",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/payments/:payment_id/refund-requests",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "payments",
+                ":payment_id",
+                "refund-requests"
+              ],
+              "variable": [
+                {
+                  "key": "payment_id",
+                  "value": "",
+                  "description": "Path parameter"
+                }
+              ]
+            },
+            "description": "Create Refund Request",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"requested_by\": \"{{accountId}}\",\n  \"reason\": \"Customer refund request\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8000"
+    },
+    {
+      "key": "adminKey",
+      "value": "local-admin-key-change-me"
+    },
+    {
+      "key": "accountId",
+      "value": "<account-id>"
+    },
+    {
+      "key": "inquiryId",
+      "value": "<inquiry-id>"
+    },
+    {
+      "key": "paymentReference",
+      "value": "<payment-reference>"
+    },
+    {
+      "key": "idempotencyKey",
+      "value": "demo-payment-001"
+    }
+  ]
+}
